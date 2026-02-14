@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>War Turn Game</title>
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(11, 40px);
+  grid-template-rows: repeat(11, 40px);
+  gap: 2px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.cell {
+  width: 40px;
+  height: 40px;
+  background: #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.blocked { background: black; }
+.red { background: red; color: white; }
+.blue { background: blue; color: white; }
+.selected { outline: 3px solid yellow; }
+</style>
+</head>
+<body>
+
+<h3>Turn: <span id="turnDisplay">red</span></h3>
+<div id="board"></div>
+
+<script>
+const size = 11;
+const board = document.getElementById("board");
+const turnDisplay = document.getElementById("turnDisplay");
+
+let turn = "red";
+let selectedUnit = null;
+let units = [];
+
+class Soldier {
+  constructor(team, type, x, y) {
+    this.team = team;
+    this.type = type;
+    this.hp = 100;
+    this.attack = 30;
+    this.armor = 10;
+    this.moveRange = 3;
+    this.attackRange = 1;
+    this.x = x;
+    this.y = y;
+  }
+}
+
+function createBoard() {
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.x = x;
+      cell.dataset.y = y;
+
+      if (x == 5 && y == 5) {
+        cell.classList.add("blocked");
+      }
+
+      cell.onclick = () => cellClick(x, y);
+      board.appendChild(cell);
+    }
+  }
+}
+
+function drawBoard() {
+  const cells = document.querySelectorAll(".cell");
+
+  cells.forEach(c => {
+    c.className = "cell";
+    c.textContent = "";
+  });
+
+  cells.forEach(c => {
+    if (c.dataset.x == 5 && c.dataset.y == 5) {
+      c.classList.add("blocked");
+    }
+  });
+
+  units.forEach(unit => {
+    const index = unit.y * size + unit.x;
+    const cell = board.children[index];
+    cell.classList.add(unit.team);
+    cell.textContent = unit.hp;
+  });
+
+  if (selectedUnit) {
+    const index = selectedUnit.y * size + selectedUnit.x;
+    board.children[index].classList.add("selected");
+  }
+}
+
+function getUnitAt(x, y) {
+  return units.find(u => u.x == x && u.y == y);
+}
+
+function distance(a, b) {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+function attack(attacker, defender) {
+  let damage = attacker.attack;
+  damage = damage * (100 / (100 + defender.armor));
+  damage = Math.floor(damage);
+
+  defender.hp -= damage;
+
+  if (defender.hp <= 0) {
+    units = units.filter(u => u !== defender);
+  }
+}
+
+function cellClick(x, y) {
+  const clickedUnit = getUnitAt(x, y);
+
+  if (selectedUnit) {
+    if (clickedUnit && clickedUnit.team !== turn) {
+      if (distance(selectedUnit, clickedUnit) <= selectedUnit.attackRange) {
+        attack(selectedUnit, clickedUnit);
+        endTurn();
+      }
+    } else if (!clickedUnit) {
+      if (distance(selectedUnit, {x,y}) <= selectedUnit.moveRange) {
+        selectedUnit.x = x;
+        selectedUnit.y = y;
+        endTurn();
+      }
+    }
+
+    selectedUnit = null;
+  } else {
+    if (clickedUnit && clickedUnit.team == turn) {
+      selectedUnit = clickedUnit;
+    }
+  }
+
+  drawBoard();
+}
+
+function endTurn() {
+  turn = turn == "red" ? "blue" : "red";
+  turnDisplay.textContent = turn;
+}
+
+function spawnUnits() {
+  units.push(new Soldier("red","cavalry",0,4));
+  units.push(new Soldier("red","tank",0,5));
+  units.push(new Soldier("red","archer",0,6));
+
+  units.push(new Soldier("blue","cavalry",10,4));
+  units.push(new Soldier("blue","tank",10,5));
+  units.push(new Soldier("blue","archer",10,6));
+}
+
+createBoard();
+spawnUnits();
+drawBoard();
+</script>
+
+</body>
+</html>
